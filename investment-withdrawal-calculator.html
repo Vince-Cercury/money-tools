@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investment Withdrawal Calculator</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .calculator {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e3f2fd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .calculate-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin: 20px 0;
+            transition: transform 0.2s ease;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .results {
+            background: linear-gradient(135deg, #f8f9ff, #e8f0ff);
+            border-radius: 10px;
+            padding: 25px;
+            margin-top: 20px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .result-item {
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+        
+        .result-value {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1.2em;
+        }
+        
+        .highlight {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+        
+        .table-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        th, td {
+            padding: 10px;
+            text-align: right;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            position: sticky;
+            top: 0;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+        
+        .negative {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <h1>💰 Investment Withdrawal Calculator</h1>
+        
+        <div class="input-group">
+            <label for="initialInvestment">Initial Investment ($)</label>
+            <input type="number" id="initialInvestment" value="1400000" step="1000">
+        </div>
+        
+        <div class="input-group">
+            <label for="annualWithdrawal">Initial Annual Withdrawal ($)</label>
+            <input type="number" id="annualWithdrawal" value="125000" step="1000">
+        </div>
+        
+        <div class="input-group">
+            <label for="investmentReturn">Annual Investment Return (%)</label>
+            <input type="number" id="investmentReturn" value="8" step="0.1">
+        </div>
+        
+        <div class="input-group">
+            <label for="inflationRate">Annual Inflation Rate on Withdrawals (%)</label>
+            <input type="number" id="inflationRate" value="3" step="0.1">
+        </div>
+        
+        <button class="calculate-btn" onclick="calculateYears()">Calculate Years</button>
+        
+        <div id="results" class="results" style="display: none;">
+            <div class="highlight">
+                Your investment will last approximately <span id="yearsResult"></span> years
+            </div>
+            
+            <div class="result-item">
+                Final balance when depleted: <span class="result-value" id="finalBalance"></span>
+            </div>
+            
+            <div class="result-item">
+                Total amount withdrawn: <span class="result-value" id="totalWithdrawn"></span>
+            </div>
+            
+            <div class="result-item">
+                Last withdrawal amount: <span class="result-value" id="lastWithdrawal"></span>
+            </div>
+            
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Starting Balance</th>
+                            <th>Investment Growth</th>
+                            <th>Withdrawal</th>
+                            <th>Ending Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="yearlyBreakdown">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+
+        function calculateYears() {
+            const initialInvestment = parseFloat(document.getElementById('initialInvestment').value);
+            const initialWithdrawal = parseFloat(document.getElementById('annualWithdrawal').value);
+            const returnRate = parseFloat(document.getElementById('investmentReturn').value) / 100;
+            const inflationRate = parseFloat(document.getElementById('inflationRate').value) / 100;
+            
+            let balance = initialInvestment;
+            let year = 0;
+            let totalWithdrawn = 0;
+            let currentWithdrawal = initialWithdrawal;
+            const yearlyData = [];
+            
+            while (balance > 0 && year < 100) { // Safety limit of 100 years
+                year++;
+                const startingBalance = balance;
+                
+                // Apply investment growth
+                const growth = balance * returnRate;
+                balance += growth;
+                
+                // Calculate withdrawal for this year
+                const withdrawal = Math.min(currentWithdrawal, balance);
+                balance -= withdrawal;
+                totalWithdrawn += withdrawal;
+                
+                // Store yearly data
+                yearlyData.push({
+                    year: year,
+                    startingBalance: startingBalance,
+                    growth: growth,
+                    withdrawal: withdrawal,
+                    endingBalance: balance
+                });
+                
+                // If balance is depleted, break
+                if (balance <= 0) {
+                    break;
+                }
+                
+                // Increase withdrawal for next year due to inflation
+                currentWithdrawal *= (1 + inflationRate);
+            }
+            
+            // Display results
+            document.getElementById('yearsResult').textContent = year;
+            document.getElementById('finalBalance').textContent = formatCurrency(balance);
+            document.getElementById('totalWithdrawn').textContent = formatCurrency(totalWithdrawn);
+            document.getElementById('lastWithdrawal').textContent = formatCurrency(currentWithdrawal / (1 + inflationRate));
+            
+            // Build yearly breakdown table
+            const tbody = document.getElementById('yearlyBreakdown');
+            tbody.innerHTML = '';
+            
+            yearlyData.forEach(data => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${data.year}</td>
+                    <td>${formatCurrency(data.startingBalance)}</td>
+                    <td>${formatCurrency(data.growth)}</td>
+                    <td>${formatCurrency(data.withdrawal)}</td>
+                    <td class="${data.endingBalance < 0 ? 'negative' : ''}">${formatCurrency(data.endingBalance)}</td>
+                `;
+            });
+            
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Calculate on page load
+        calculateYears();
+    </script>
+</body>
+</html>
