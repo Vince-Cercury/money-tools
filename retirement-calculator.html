@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Australian Retirement Income Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 0;
+        }
+        
+        .controls {
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 1px solid #e0e0e0;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        .control-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+        
+        .control-group input[type="number"],
+        .control-group input[type="range"],
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .control-group input[type="number"]:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .control-group input[type="range"] {
+            padding: 0;
+            height: 8px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 4px;
+        }
+        
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .value-display {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            margin-left: 10px;
+            font-size: 0.9em;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            margin-top: 8px;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .results {
+            padding: 30px;
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+        }
+        
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .card .value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+        
+        .card .subvalue {
+            font-size: 0.85em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+        }
+        
+        .chart-container h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        canvas {
+            max-width: 100%;
+        }
+        
+        .breakdown-table {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow-x: auto;
+        }
+        
+        .breakdown-table h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: right;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        th:first-child, td:first-child {
+            text-align: left;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .highlight-row {
+            background: #fff3cd !important;
+            font-weight: 600;
+        }
+        
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+                max-height: none;
+            }
+            
+            .results {
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏖️ Australian Retirement Income Calculator</h1>
+            <p>Plan your retirement with Annuity, Super Pension & Aged Pension</p>
+        </div>
+        
+        <div class="content">
+            <div class="controls">
+                <div class="control-group">
+                    <label>Super Balance ($)</label>
+                    <input type="number" id="superBalance" value="600000" min="0" step="10000">
+                </div>
+                
+                <div class="control-group">
+                    <label>Age of Retirement</label>
+                    <input type="number" id="retirementAge" value="62" min="55" max="70" step="1">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Annuity % of Super Balance
+                        <span class="value-display" id="annuityDisplay">50%</span>
+                    </label>
+                    <input type="range" id="annuityPercent" value="50" min="0" max="100" step="5">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Inflation Rate (% p.a.)
+                        <span class="value-display" id="inflationDisplay">3.0%</span>
+                    </label>
+                    <input type="range" id="inflation" value="3" min="0" max="10" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Super Investment Return - High (% p.a.)
+                        <span class="value-display" id="returnHighDisplay">6.7%</span>
+                    </label>
+                    <input type="range" id="superReturnHigh" value="6.7" min="0" max="15" step="0.1">
+                    <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                        <em>Expected high-end return scenario</em>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Super Investment Return - Low (% p.a.)
+                        <span class="value-display" id="returnLowDisplay">3.0%</span>
+                    </label>
+                    <input type="range" id="superReturnLow" value="3.0" min="0" max="15" step="0.1">
+                    <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                        <em>Expected low-end return scenario</em>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Super Drawdown Rate Before Age 67 (% p.a.)
+                        <span class="value-display" id="drawdownBefore67Display">14.0%</span>
+                    </label>
+                    <input type="range" id="drawdownBefore67" value="14.0" min="0" max="25" step="0.5">
+                    <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                        <em>Annual withdrawal rate from super before pension eligibility</em>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        Super Drawdown Rate From Age 67 (% p.a.)
+                        <span class="value-display" id="drawdownAfter67Display">11.0%</span>
+                    </label>
+                    <input type="range" id="drawdownAfter67" value="11.0" min="0" max="25" step="0.5">
+                    <div style="font-size: 0.85em; color: #666; margin-top: 5px;">
+                        <em>Annual withdrawal rate from super with aged pension</em>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Relationship Status</label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="single" name="relationship" value="single" checked>
+                            <label for="single">Single</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="couple" name="relationship" value="couple">
+                            <label for="couple">Couple</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label>Homeowner Status</label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="homeowner" name="homeowner" value="yes" checked>
+                            <label for="homeowner">Yes</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="nonHomeowner" name="homeowner" value="no">
+                            <label for="nonHomeowner">No</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results">
+                <div class="summary-cards">
+                    <div class="card">
+                        <h3>First Year Income</h3>
+                        <div class="value" id="firstYearIncome">$0</div>
+                        <div class="subvalue">Total annual income</div>
+                    </div>
+                    <div class="card">
+                        <h3>Income at Age 67</h3>
+                        <div class="value" id="age67Income">$0</div>
+                        <div class="subvalue">With aged pension</div>
+                    </div>
+                    <div class="card">
+                        <h3>Super Depletes (Low Return)</h3>
+                        <div class="value" id="depletionAgeLow">Never</div>
+                        <div class="subvalue">Age at low return scenario</div>
+                    </div>
+                    <div class="card">
+                        <h3>Super Depletes (High Return)</h3>
+                        <div class="value" id="depletionAgeHigh">Never</div>
+                        <div class="subvalue">Age at high return scenario</div>
+                    </div>
+                    <div class="card">
+                        <h3>Income at Age 85</h3>
+                        <div class="value" id="age85Income">$0</div>
+                        <div class="subvalue">In today's dollars</div>
+                    </div>
+                    <div class="card">
+                        <h3>Annuity Purchase</h3>
+                        <div class="value" id="annuityAmount">$0</div>
+                        <div class="subvalue" id="annuityIncome">$0/year</div>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <h2>Annual Income Over Time (Today's Dollars)</h2>
+                    <canvas id="incomeChart"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <h2>Income Sources Breakdown</h2>
+                    <canvas id="breakdownChart"></canvas>
+                </div>
+                
+                <div class="breakdown-table">
+                    <h2>Year-by-Year Breakdown</h2>
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table id="detailTable">
+                            <thead>
+                                <tr>
+                                    <th>Age</th>
+                                    <th>Annuity</th>
+                                    <th>Super Draw</th>
+                                    <th>Aged Pension</th>
+                                    <th>Total Income<br><small style="font-weight:normal">(Today's $)</small></th>
+                                    <th>Nominal Income<br><small style="font-weight:normal">(Actual $)</small></th>
+                                    <th>Super Balance</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        // 2024-25 Aged Pension rates and thresholds (per fortnight, then converted to annual)
+        const AGED_PENSION = {
+            single: {
+                maxRate: 1144.40 * 26, // per fortnight to annual
+                assetsTestFreeArea: { homeowner: 314000, nonHomeowner: 566000 },
+                cutoffPoint: { homeowner: 695250, nonHomeowner: 947250 },
+                incomeTestFreeArea: 212 * 26,
+                incomeTestTaper: 0.50
+            },
+            couple: {
+                maxRate: 863.60 * 26 * 2, // per fortnight per person to annual combined
+                assetsTestFreeArea: { homeowner: 470000, nonHomeowner: 722000 },
+                cutoffPoint: { homeowner: 1075500, nonHomeowner: 1327500 },
+                incomeTestFreeArea: 372 * 26,
+                incomeTestTaper: 0.50
+            }
+        };
+        
+        let incomeChart, breakdownChart;
+        
+        // Calculate assessable portion of annuity for asset test
+        // Rule: Only 60% of purchase price is assessed until age 84 (life expectancy of 65-year-old male)
+        // or for minimum 5 years if purchased at age 84+
+        function getAssessableAnnuity(purchasePrice, currentAge, purchaseAge) {
+            const yearsHeld = currentAge - purchaseAge;
+            
+            // If purchased at 84+, exempt for minimum 5 years
+            if (purchaseAge >= 84) {
+                if (yearsHeld < 5) {
+                    return purchasePrice * 0.60; // 60% assessed, 40% exempt
+                } else {
+                    return purchasePrice; // 100% assessed after 5 years
+                }
+            }
+            
+            // If purchased before 84, exempt until age 84
+            if (currentAge < 84) {
+                return purchasePrice * 0.60; // 60% assessed, 40% exempt
+            } else {
+                return purchasePrice; // 100% assessed at age 84+
+            }
+        }
+        
+        function calculateAgedPension(assets, income, age, isCouple, isHomeowner) {
+            if (age < 67) return 0;
+            
+            const status = isCouple ? 'couple' : 'single';
+            const owner = isHomeowner ? 'homeowner' : 'nonHomeowner';
+            const rates = AGED_PENSION[status];
+            
+            // Assets test
+            const assetsFreeArea = rates.assetsTestFreeArea[owner];
+            const cutoff = rates.cutoffPoint[owner];
+            
+            let pensionFromAssets = rates.maxRate;
+            if (assets > assetsFreeArea) {
+                const excessAssets = assets - assetsFreeArea;
+                const reduction = excessAssets * 0.075; // $7.50 per $1000 per fortnight = 0.075 annual
+                pensionFromAssets = Math.max(0, rates.maxRate - reduction);
+            }
+            if (assets > cutoff) {
+                pensionFromAssets = 0;
+            }
+            
+            // Income test
+            let pensionFromIncome = rates.maxRate;
+            if (income > rates.incomeTestFreeArea) {
+                const excessIncome = income - rates.incomeTestFreeArea;
+                const reduction = excessIncome * rates.incomeTestTaper;
+                pensionFromIncome = Math.max(0, rates.maxRate - reduction);
+            }
+            
+            // Return the lower of the two tests
+            return Math.min(pensionFromAssets, pensionFromIncome);
+        }
+        
+        function calculateRetirement(superReturn) {
+            const superBalance = parseFloat(document.getElementById('superBalance').value);
+            const retirementAge = parseInt(document.getElementById('retirementAge').value);
+            const annuityPercent = parseFloat(document.getElementById('annuityPercent').value) / 100;
+            const inflation = parseFloat(document.getElementById('inflation').value) / 100;
+            const drawdownBefore67 = parseFloat(document.getElementById('drawdownBefore67').value) / 100;
+            const drawdownAfter67 = parseFloat(document.getElementById('drawdownAfter67').value) / 100;
+            const isCouple = document.querySelector('input[name="relationship"]:checked').value === 'couple';
+            const isHomeowner = document.querySelector('input[name="homeowner"]:checked').value === 'yes';
+            
+            // Calculate annuity
+            const annuityPurchase = superBalance * annuityPercent;
+            const remainingSuper = superBalance - annuityPurchase;
+            
+            // Estimated annuity income (approximately 5.5% p.a. for lifetime annuity at age 60-65)
+            const annuityRate = 0.055;
+            const annualAnnuityIncome = annuityPurchase * annuityRate;
+            
+            // Calculate fixed drawdown amount at retirement (based on initial remaining super balance)
+            const fixedDrawdownBefore67 = remainingSuper * drawdownBefore67;
+            
+            // Results arrays
+            const results = [];
+            let currentSuperBalance = remainingSuper;
+            let fixedDrawdownAfter67 = 0;
+            let hasCalculatedAfter67Drawdown = false;
+            
+            for (let year = 0; year <= 40; year++) {
+                const currentAge = retirementAge + year;
+                if (currentAge > 100) break;
+                
+                // Calculate assessable annuity amount for asset test
+                // Only 60% assessed until age 84, then 100% assessed
+                const assessableAnnuity = getAssessableAnnuity(annuityPurchase, currentAge, retirementAge);
+                
+                // Total assets for aged pension test
+                const totalAssets = currentSuperBalance + assessableAnnuity;
+                
+                // Deemed income from annuity for income test (approximately 60% of actual income)
+                const deemedAnnuityIncome = annualAnnuityIncome * 0.60;
+                const totalDeemedIncome = deemedAnnuityIncome;
+                
+                // Calculate aged pension (in today's dollars - it's indexed for inflation)
+                const agedPension = calculateAgedPension(
+                    totalAssets,
+                    totalDeemedIncome,
+                    currentAge,
+                    isCouple,
+                    isHomeowner
+                );
+                
+                // Calculate super drawdown with FIXED dollar amounts
+                let superDrawdown = 0;
+                if (currentSuperBalance > 0) {
+                    if (currentAge < 67) {
+                        // Use fixed drawdown amount calculated at retirement
+                        superDrawdown = Math.min(fixedDrawdownBefore67, currentSuperBalance);
+                    } else {
+                        // At age 67, calculate NEW fixed drawdown based on balance at that age
+                        if (!hasCalculatedAfter67Drawdown) {
+                            fixedDrawdownAfter67 = currentSuperBalance * drawdownAfter67;
+                            hasCalculatedAfter67Drawdown = true;
+                        }
+                        // Use the fixed amount calculated at age 67
+                        superDrawdown = Math.min(fixedDrawdownAfter67, currentSuperBalance);
+                    }
+                }
+                
+                // Adjust other income sources to today's dollars
+                const inflationFactor = Math.pow(1 + inflation, year);
+                const realAnnuityIncome = annualAnnuityIncome / inflationFactor;
+                const realSuperDrawdown = superDrawdown / inflationFactor;
+                
+                // Total income in today's dollars (aged pension already in today's dollars)
+                const realIncome = realAnnuityIncome + realSuperDrawdown + agedPension;
+                const nominalIncome = annualAnnuityIncome + superDrawdown + agedPension * inflationFactor;
+                
+                results.push({
+                    year: year,
+                    age: currentAge,
+                    annuityIncome: realAnnuityIncome,
+                    superDrawdown: realSuperDrawdown,
+                    agedPension: agedPension, // Already in today's dollars
+                    totalIncome: realIncome,
+                    superBalance: currentSuperBalance,
+                    nominalIncome: nominalIncome
+                });
+                
+                // Update super balance for next year
+                if (currentSuperBalance > 0) {
+                    currentSuperBalance = currentSuperBalance * (1 + superReturn) - superDrawdown;
+                    currentSuperBalance = Math.max(0, currentSuperBalance);
+                }
+            }
+            
+            return { results, annuityPurchase, annualAnnuityIncome };
+        }
+        
+        function updateDisplay() {
+            const superReturnLow = parseFloat(document.getElementById('superReturnLow').value) / 100;
+            const superReturnHigh = parseFloat(document.getElementById('superReturnHigh').value) / 100;
+            
+            // Calculate both scenarios
+            const dataLow = calculateRetirement(superReturnLow);
+            const dataHigh = calculateRetirement(superReturnHigh);
+            const resultsLow = dataLow.results;
+            const resultsHigh = dataHigh.results;
+            
+            // Update summary cards
+            document.getElementById('firstYearIncome').textContent = 
+                '$' + Math.round(resultsHigh[0].totalIncome).toLocaleString();
+            
+            const age67Index = resultsHigh.findIndex(r => r.age === 67);
+            if (age67Index >= 0) {
+                document.getElementById('age67Income').textContent = 
+                    '$' + Math.round(resultsHigh[age67Index].totalIncome).toLocaleString();
+            } else {
+                document.getElementById('age67Income').textContent = 'N/A';
+            }
+            
+            // Find when super depletes - LOW return scenario
+            const depletionIndexLow = resultsLow.findIndex(r => r.superBalance <= 1);
+            if (depletionIndexLow >= 0 && depletionIndexLow > 0) {
+                document.getElementById('depletionAgeLow').textContent = resultsLow[depletionIndexLow].age;
+            } else if (resultsLow[resultsLow.length - 1].superBalance > 1) {
+                document.getElementById('depletionAgeLow').textContent = 'Never';
+            } else {
+                document.getElementById('depletionAgeLow').textContent = 'N/A';
+            }
+            
+            // Find when super depletes - HIGH return scenario
+            const depletionIndexHigh = resultsHigh.findIndex(r => r.superBalance <= 1);
+            if (depletionIndexHigh >= 0 && depletionIndexHigh > 0) {
+                document.getElementById('depletionAgeHigh').textContent = resultsHigh[depletionIndexHigh].age;
+            } else if (resultsHigh[resultsHigh.length - 1].superBalance > 1) {
+                document.getElementById('depletionAgeHigh').textContent = 'Never';
+            } else {
+                document.getElementById('depletionAgeHigh').textContent = 'N/A';
+            }
+            
+            const age85Index = resultsHigh.findIndex(r => r.age === 85);
+            if (age85Index >= 0) {
+                document.getElementById('age85Income').textContent = 
+                    '$' + Math.round(resultsHigh[age85Index].totalIncome).toLocaleString();
+            } else {
+                document.getElementById('age85Income').textContent = 'N/A';
+            }
+            
+            document.getElementById('annuityAmount').textContent = 
+                '$' + Math.round(dataHigh.annuityPurchase).toLocaleString();
+            document.getElementById('annuityIncome').textContent = 
+                '$' + Math.round(dataHigh.annualAnnuityIncome).toLocaleString() + '/year';
+            
+            // Update table (using high return scenario)
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            
+            resultsHigh.forEach((r, i) => {
+                if (i % 5 === 0 || i === 0 || r.age === 67 || r.superBalance <= 0 && i > 0 && resultsHigh[i-1].superBalance > 0) {
+                    const row = tbody.insertRow();
+                    const isDepletionYear = r.superBalance <= 0 && i > 0 && resultsHigh[i-1].superBalance > 0;
+                    if (r.age === 67 || isDepletionYear) {
+                        row.className = 'highlight-row';
+                    }
+                    
+                    row.insertCell(0).textContent = r.age;
+                    row.insertCell(1).textContent = '$' + Math.round(r.annuityIncome).toLocaleString();
+                    row.insertCell(2).textContent = '$' + Math.round(r.superDrawdown).toLocaleString();
+                    row.insertCell(3).textContent = '$' + Math.round(r.agedPension).toLocaleString();
+                    row.insertCell(4).textContent = '$' + Math.round(r.totalIncome).toLocaleString();
+                    row.insertCell(5).textContent = '$' + Math.round(r.nominalIncome).toLocaleString();
+                    row.insertCell(6).textContent = '$' + Math.round(r.superBalance).toLocaleString();
+                }
+            });
+            
+            // Update charts with range
+            updateCharts(resultsLow, resultsHigh);
+        }
+        
+        function updateCharts(resultsLow, resultsHigh) {
+            const ages = resultsHigh.map(r => r.age);
+            const totalIncomeLow = resultsLow.map(r => Math.round(r.totalIncome));
+            const totalIncomeHigh = resultsHigh.map(r => Math.round(r.totalIncome));
+            const annuityIncome = resultsHigh.map(r => Math.round(r.annuityIncome));
+            const superDrawdown = resultsHigh.map(r => Math.round(r.superDrawdown));
+            const agedPension = resultsHigh.map(r => Math.round(r.agedPension));
+            
+            // Income over time chart with range
+            if (incomeChart) incomeChart.destroy();
+            
+            const ctx1 = document.getElementById('incomeChart').getContext('2d');
+            incomeChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ages,
+                    datasets: [
+                        {
+                            label: 'High Return Scenario',
+                            data: totalIncomeHigh,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Low Return Scenario',
+                            data: totalIncomeLow,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.4,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2.5,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value / 1000) + 'k';
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Age'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Stacked area chart for breakdown
+            if (breakdownChart) breakdownChart.destroy();
+            
+            const ctx2 = document.getElementById('breakdownChart').getContext('2d');
+            breakdownChart = new Chart(ctx2, {
+                type: 'line',
+                data: {
+                    labels: ages,
+                    datasets: [
+                        {
+                            label: 'Annuity',
+                            data: annuityIncome,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderWidth: 2,
+                            fill: true
+                        },
+                        {
+                            label: 'Super Drawdown',
+                            data: superDrawdown,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.6)',
+                            borderWidth: 2,
+                            fill: true
+                        },
+                        {
+                            label: 'Aged Pension',
+                            data: agedPension,
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.6)',
+                            borderWidth: 2,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2.5,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            stacked: true,
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value / 1000) + 'k';
+                                }
+                            }
+                        },
+                        x: {
+                            stacked: true,
+                            title: {
+                                display: true,
+                                text: 'Age'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Event listeners
+        document.getElementById('annuityPercent').addEventListener('input', function() {
+            document.getElementById('annuityDisplay').textContent = this.value + '%';
+            updateDisplay();
+        });
+        
+        document.getElementById('inflation').addEventListener('input', function() {
+            document.getElementById('inflationDisplay').textContent = parseFloat(this.value).toFixed(1) + '%';
+            updateDisplay();
+        });
+        
+        document.getElementById('superReturnHigh').addEventListener('input', function() {
+            document.getElementById('returnHighDisplay').textContent = parseFloat(this.value).toFixed(1) + '%';
+            updateDisplay();
+        });
+        
+        document.getElementById('superReturnLow').addEventListener('input', function() {
+            document.getElementById('returnLowDisplay').textContent = parseFloat(this.value).toFixed(1) + '%';
+            updateDisplay();
+        });
+        
+        document.getElementById('drawdownBefore67').addEventListener('input', function() {
+            document.getElementById('drawdownBefore67Display').textContent = parseFloat(this.value).toFixed(1) + '%';
+            updateDisplay();
+        });
+        
+        document.getElementById('drawdownAfter67').addEventListener('input', function() {
+            document.getElementById('drawdownAfter67Display').textContent = parseFloat(this.value).toFixed(1) + '%';
+            updateDisplay();
+        });
+        
+        document.querySelectorAll('input[type="number"], input[type="radio"], select').forEach(input => {
+            input.addEventListener('change', updateDisplay);
+        });
+        
+        // Initial calculation
+        updateDisplay();
+    </script>
+</body>
+</html>
